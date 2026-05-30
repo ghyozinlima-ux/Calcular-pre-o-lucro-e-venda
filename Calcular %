@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+void main() {
+  runApp(const CalculadoraLucroApp());
+}
+
+class CalculadoraLucroApp extends StatelessWidget {
+  const CalculadoraLucroApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Calculadora Lucro %',
+      theme: ThemeData(
+        primarySwatch: Colors.green,
+        colorScheme: ColorScheme.light(primary: Colors.green[700]!),
+        cardTheme: CardTheme(elevation: 5, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+        textTheme: TextTheme(bodyLarge: TextStyle(fontSize: 16)),
+      ),
+      home: const TelaPrincipal(),
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class TelaPrincipal extends StatefulWidget {
+  const TelaPrincipal({super.key});
+
+  @override
+  State<TelaPrincipal> createState() => _TelaPrincipalState();
+}
+
+class _TelaPrincipalState extends State<TelaPrincipal> {
+  int abaSelecionada = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('💰 Calculadora de Lucro & %'),
+        centerTitle: true,
+      ),
+      body: IndexedStack(
+        index: abaSelecionada,
+        children: const [
+          AbaPorcentagem(),
+          AbaPrecoVenda(),
+          AbaLucroReal(),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: abaSelecionada,
+        onTap: (i) => setState(() => abaSelecionada = i),
+        selectedItemColor: Colors.green[700],
+        unselectedItemColor: Colors.grey[600],
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.percent), label: '%'),
+          BottomNavigationBarItem(icon: Icon(Icons.shopping_cart), label: 'Preço Venda'),
+          BottomNavigationBarItem(icon: Icon(Icons.attach_money), label: 'Lucro'),
+        ],
+      ),
+    );
+  }
+}
+
+// ABA 1: CALCULAR PORCENTAGEM
+class AbaPorcentagem extends StatefulWidget {
+  const AbaPorcentagem({super.key});
+
+  @override
+  State<AbaPorcentagem> createState() => _AbaPorcentagemState();
+}
+
+class _AbaPorcentagemState extends State<AbaPorcentagem> {
+  final ctrlValor = TextEditingController();
+  final ctrlPorc = TextEditingController();
+  String resultado = "0,00";
+
+  void calcular() {
+    double valor = double.tryParse(ctrlValor.text.replaceAll(',', '.')) ?? 0;
+    double porc = double.tryParse(ctrlPorc.text.replaceAll(',', '.')) ?? 0;
+    double res = (valor * porc) / 100;
+    setState(() {
+      resultado = res.toStringAsFixed(2).replaceAll('.', ',');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text("🧮 Calcular Porcentagem", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              TextField(
+                controller: ctrlValor,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Valor Total R\$", border: OutlineInputBorder(), prefixIcon: Icon(Icons.monetization_on)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: ctrlPorc,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Porcentagem %", border: OutlineInputBorder(), prefixIcon: Icon(Icons.percent)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 25),
+              const Text("Resultado:", style: TextStyle(fontSize: 16)),
+              Text("R\$ $resultado", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.green[800])),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ABA 2: PREÇO DE COMPRA → VENDA
+class AbaPrecoVenda extends StatefulWidget {
+  const AbaPrecoVenda({super.key});
+
+  @override
+  State<AbaPrecoVenda> createState() => _AbaPrecoVendaState();
+}
+
+class _AbaPrecoVendaState extends State<AbaPrecoVenda> {
+  final ctrlCusto = TextEditingController();
+  final ctrlMargem = TextEditingController();
+  String precoVenda = "0,00";
+  String lucroValor = "0,00";
+
+  void calcular() {
+    double custo = double.tryParse(ctrlCusto.text.replaceAll(',', '.')) ?? 0;
+    double margem = double.tryParse(ctrlMargem.text.replaceAll(',', '.')) ?? 0;
+    double venda = custo * (1 + margem / 100);
+    double lucro = venda - custo;
+    setState(() {
+      precoVenda = venda.toStringAsFixed(2).replaceAll('.', ',');
+      lucroValor = lucro.toStringAsFixed(2).replaceAll('.', ',');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text("🏷️ Preço de Compra → Venda", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              TextField(
+                controller: ctrlCusto,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Preço de Compra R\$", border: OutlineInputBorder(), prefixIcon: Icon(Icons.shopping_basket)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: ctrlMargem,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Margem de Lucro %", border: OutlineInputBorder(), prefixIcon: Icon(Icons.trending_up)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 25),
+              const Text("Preço de Venda:", style: TextStyle(fontSize: 16)),
+              Text("R\$ $precoVenda", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.green[800])),
+              const SizedBox(height: 10),
+              const Text("Lucro Total:", style: TextStyle(fontSize: 16)),
+              Text("R\$ $lucroValor", style: TextStyle(fontSize: 22, color: Colors.blueGrey[700])),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ABA 3: LUCRO REAL (COMPRA E VENDA)
+class AbaLucroReal extends StatefulWidget {
+  const AbaLucroReal({super.key});
+
+  @override
+  State<AbaLucroReal> createState() => _AbaLucroRealState();
+}
+
+class _AbaLucroRealState extends State<AbaLucroReal> {
+  final ctrlCompra = TextEditingController();
+  final ctrlVenda = TextEditingController();
+  String lucroR = "0,00";
+  String lucroPerc = "0,00";
+
+  void calcular() {
+    double compra = double.tryParse(ctrlCompra.text.replaceAll(',', '.')) ?? 0;
+    double venda = double.tryParse(ctrlVenda.text.replaceAll(',', '.')) ?? 0;
+    if (compra == 0) {
+      setState(() { lucroR = "0,00"; lucroPerc = "0,00"; });
+      return;
+    }
+    double lucro = venda - compra;
+    double perc = (lucro / compra) * 100;
+    setState(() {
+      lucroR = lucro.toStringAsFixed(2).replaceAll('.', ',');
+      lucroPerc = perc.toStringAsFixed(2).replaceAll('.', ',');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text("💵 Lucro Real (Compra x Venda)", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              TextField(
+                controller: ctrlCompra,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Preço de Compra R\$", border: OutlineInputBorder(), prefixIcon: Icon(Icons.arrow_downward)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: ctrlVenda,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d,]'))],
+                decoration: const InputDecoration(labelText: "Preço de Venda R\$", border: OutlineInputBorder(), prefixIcon: Icon(Icons.arrow_upward)),
+                onChanged: (_) => calcular(),
+              ),
+              const SizedBox(height: 25),
+              const Text("Lucro em Dinheiro:", style: TextStyle(fontSize: 16)),
+              Text("R\$ $lucroR", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.green[800])),
+              const SizedBox(height: 10),
+              const Text("Lucro em Porcentagem:", style: TextStyle(fontSize: 16)),
+              Text("$lucroPerc %", style: TextStyle(fontSize: 22, color: Colors.blueGrey[700])),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
